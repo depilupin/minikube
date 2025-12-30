@@ -1,0 +1,32 @@
+# vulnerable-workflow.yml
+name: "Insecure PR Processor"
+on:
+  pull_request_target:  # VULNERABLE EVENT TYPE
+    branches: [ main ]
+
+permissions:  # DANGEROUS PERMISSIONS
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  process-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}  # USER-CONTROLLED INPUT
+          token: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Execute arbitrary code from PR
+        run: |
+          # This runs ANY code from the PR
+          if [ -f malicious-script.sh ]; then
+            chmod +x malicious-script.sh
+            ./malicious-script.sh
+          fi
+          
+          # Attacker can inject any payload
+          echo "Running user-provided commands..."
+          cat README.md || true
